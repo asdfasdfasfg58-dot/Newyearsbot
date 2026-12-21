@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>❄️ Новогодний Казино-Бот</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0a1628; --bg2:#12203a; --card:#1a2c4a; --card2:#22385c;
+    --gold:#ffd700; --red:#e63946; --green:#2ecc71; --blue:#4a9eff;
+    --text:#e8f0ff; --muted:#8aa4c8; --border:#2a4066;
+    --snow:#ffffff;
+  }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:linear-gradient(180deg,#0a1628 0%,#12203a 50%,#0a1628 100%);
+    color:var(--text); min-height:100vh; overflow-x:hidden;
+    position:relative;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(2px 2px at 10% 20%, #fff, transparent),
+      radial-gradient(2px 2px at 30% 60%, #fff, transparent),
+      radial-gradient(1px 1px at 50% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 70% 80%, #fff, transparent),
+      radial-gradient(1px 1px at 90% 10%, #fff, transparent),
+      radial-gradient(1px 1px at 20% 90%, #fff, transparent),
+      radial-gradient(2px 2px at 85% 45%, #fff, transparent),
+      radial-gradient(1px 1px at 45% 75%, #fff, transparent);
+    animation:snowfall 10s linear infinite;
+  }
+  @keyframes snowfall{
+    0%{ transform:translateY(0) translateX(0); opacity:0.8; }
+    100%{ transform:translateY(100vh) translateX(20px); opacity:0.2; }
+  }
+  .app{ position:relative; z-index:1; padding:12px; padding-bottom:90px; max-width:500px; margin:0 auto; }
+
+  /* HEADER */
+  .header{
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(135deg,var(--card),var(--card2));
+    border:1px solid var(--border); border-radius:16px; padding:12px 16px;
+    margin-bottom:12px; box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  }
+  .logo{ font-size:20px; font-weight:800; display:flex; align-items:center; gap:8px; }
+  .logo span{ color:var(--gold); }
+  .balances{ display:flex; gap:8px; }
+  .bal{
+    background:rgba(0,0,0,0.3); padding:6px 10px; border-radius:10px;
+    font-size:13px; font-weight:700; display:flex; align-items:center; gap:4px;
+    border:1px solid var(--border);
+  }
+  .bal.stars{ color:var(--gold); }
+  .bal.gram{ color:var(--blue); }
+
+  /* TIMER */
+  .timer-card{
+    background:linear-gradient(135deg,#1a2c4a,#2a1a4a);
+    border:1px solid var(--border); border-radius:16px; padding:14px;
+    text-align:center; margin-bottom:12px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.4);
+    position:relative; overflow:hidden;
+  }
+  .timer-card::before{
+    content:'🎄'; position:absolute; font-size:80px; opacity:0.08;
+    right:-10px; top:-20px;
+  }
+  .timer-title{ font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .timer-grid{ display:flex; justify-content:center; gap:8px; }
+  .timer-box{
+    background:rgba(0,0,0,0.4); border:1px solid var(--border);
+    border-radius:10px; padding:8px 10px; min-width:54px;
+  }
+  .timer-num{ font-size:20px; font-weight:800; color:var(--gold); }
+  .timer-label{ font-size:9px; color:var(--muted); text-transform:uppercase; }
+
+  /* CARDS */
+  .card{
+    background:linear-gradient(135deg,var(--card),var(--card2));
+    border:1px solid var(--border); border-radius:16px; padding:14px;
+    margin-bottom:12px; box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  }
+  .card-title{ font-size:15px; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+
+  /* BUTTONS */
+  .btn{
+    background:linear-gradient(135deg,var(--red),#c1121f);
+    color:#fff; border:none; border-radius:12px; padding:12px 16px;
+    font-size:14px; font-weight:700; cursor:pointer; width:100%;
+    transition:transform 0.1s, box-shadow 0.2s;
+    box-shadow:0 4px 12px rgba(230,57,70,0.3);
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn.green{ background:linear-gradient(135deg,var(--green),#1e9e54); box-shadow:0 4px 12px rgba(46,204,113,0.3); }
+  .btn.blue{ background:linear-gradient(135deg,var(--blue),#2a6dd4); box-shadow:0 4px 12px rgba(74,158,255,0.3); }
+  .btn.gold{ background:linear-gradient(135deg,var(--gold),#c9a800); color:#0a1628; box-shadow:0 4px 12px rgba(255,215,0,0.3); }
+  .btn.small{ padding:8px 12px; font-size:12px; width:auto; }
+  .btn:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  /* NAV */
+  .nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:100;
+    background:linear-gradient(180deg,rgba(18,32,58,0.95),#0a1628);
+    border-top:1px solid var(--border);
+    display:flex; justify-content:space-around; padding:8px 4px;
+    backdrop-filter:blur(10px);
+  }
+  .nav-item{
+    flex:1; text-align:center; padding:6px 2px; cursor:pointer;
+    color:var(--muted); transition:color 0.2s; font-size:10px;
+  }
+  .nav-item.active{ color:var(--gold); }
+  .nav-item .icon{ font-size:20px; display:block; margin-bottom:2px; }
+
+  /* GRID */
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+  /* GAME */
+  .game-tile{
+    background:rgba(0,0,0,0.3); border:1px solid var(--border);
+    border-radius:14px; padding:16px; text-align:center; cursor:pointer;
+    transition:transform 0.1s, border-color 0.2s;
+  }
+  .game-tile:active{ transform:scale(0.95); }
+  .game-tile:hover{ border-color:var(--gold); }
+  .game-icon{ font-size:32px; margin-bottom:6px; }
+  .game-name{ font-size:13px; font-weight:700; }
+  .game-desc{ font-size:10px; color:var(--muted); margin-top:2px; }
+
+  /* INPUT */
+  input, select{
+    width:100%; background:rgba(0,0,0,0.4); border:1px solid var(--border);
+    border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;
+    outline:none;
+  }
+  input:focus{ border-color:var(--gold); }
+  label{ font-size:12px; color:var(--muted); display:block; margin-bottom:4px; margin-top:8px; }
+
+  /* SLIDER */
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:6px; border-radius:3px;
+    background:linear-gradient(90deg,var(--gold),var(--red)); outline:none; margin:10px 0;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+    background:var(--gold); cursor:pointer; border:2px solid #fff;
+  }
+
+  /* RESULT */
+  .result{
+    text-align:center; padding:20px; border-radius:14px; margin:10px 0;
+    font-weight:800; font-size:18px;
+  }
+  .result.win{ background:rgba(46,204,113,0.2); border:1px solid var(--green); color:var(--green); }
+  .result.lose{ background:rgba(230,57,70,0.2); border:1px solid var(--red); color:var(--red); }
+
+  /* MINE GRID */
+  .mine-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0; }
+  .mine-cell{
+    aspect-ratio:1; background:var(--card2); border:1px solid var(--border);
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:20px; cursor:pointer; transition:all 0.15s;
+  }
+  .mine-cell:active{ transform:scale(0.9); }
+  .mine-cell.revealed{ background:rgba(74,158,255,0.2); border-color:var(--blue); }
+  .mine-cell.bomb{ background:rgba(230,57,70,0.3); border-color:var(--red); }
+  .mine-cell.safe{ background:rgba(46,204,113,0.2); border-color:var(--green); }
+
+  /* DICE */
+  .dice{
+    width:80px; height:80px; background:#fff; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:48px; margin:14px auto; color:#0a1628;
+    box-shadow:0 8px 20px rgba(0,0,0,0.4);
+    transition:transform 0.3s;
+  }
+  .dice.rolling{ animation:roll 0.5s ease-in-out; }
+  @keyframes roll{
+    0%{ transform:rotate(0) scale(1); }
+    50%{ transform:rotate(180deg) scale(1.1); }
+    100%{ transform:rotate(360deg) scale(1); }
+  }
+
+  /* SLOT */
+  .slot-row{ display:flex; justify-content:center; gap:8px; margin:14px 0; }
+  .slot-cell{
+    width:64px; height:64px; background:#fff; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:34px; box-shadow:0 4px 12px rgba(0,0,0,0.4);
+    transition:transform 0.1s;
+  }
+
+  /* ADMIN */
+  .admin-badge{
+    background:linear-gradient(135deg,var(--gold),#c9a800);
+    color:#0a1628; padding:2px 8px; border-radius:6px;
+    font-size:10px; font-weight:800; margin-left:6px;
+  }
+  .list-item{
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(0,0,0,0.25); border-radius:10px; padding:10px 12px;
+    margin-bottom:8px; font-size:13px;
+  }
+  .list-item .status{ font-size:11px; padding:2px 8px; border-radius:6px; }
+  .status.pending{ background:rgba(255,215,0,0.2); color:var(--gold); }
+  .status.approved{ background:rgba(46,204,113,0.2); color:var(--green); }
+  .status.rejected{ background:rgba(230,57,70,0.2); color:var(--red); }
+
+  /* TOAST */
+  .toast{
+    position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-100px);
+    background:var(--card2); border:1px solid var(--gold); border-radius:12px;
+    padding:12px 20px; font-size:13px; font-weight:700; z-index:1000;
+    transition:transform 0.3s; box-shadow:0 8px 24px rgba(0,0,0,0.5);
+    max-width:90%; text-align:center;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+
+  /* MODAL */
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200;
+    display:none; align-items:center; justify-content:center; padding:20px;
+    backdrop-filter:blur(4px);
+  }
+  .modal-bg.show{ display:flex; }
+  .modal{
+    background:linear-gradient(135deg,var(--card),var(--card2));
+    border:1px solid var(--border); border-radius:20px; padding:20px;
+    width:100%; max-width:400px; max-height:85vh; overflow-y:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-title{ font-size:17px; font-weight:800; margin-bottom:14px; text-align:center; }
+
+  .hidden{ display:none !important; }
+  .center{ text-align:center; }
+  .muted{ color:var(--muted); font-size:12px; }
+  .mt8{ margin-top:8px; }
+  .mt12{ margin-top:12px; }
+  .flex{ display:flex; gap:8px; align-items:center; }
+  .flex-between{ display:flex; justify-content:space-between; align-items:center; }
+
+  .divider{ height:1px; background:var(--border); margin:12px 0; }
+
+  .promo-code{
+    font-family:monospace; font-size:16px; font-weight:800;
+    color:var(--gold); letter-spacing:1px;
+  }
+
+  .scroll-x{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .scroll-x::-webkit-scrollbar{ display:none; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">🎄 <span>NEW YEAR</span></div>
+    <div class="balances">
+      <div class="bal stars">⭐ <span id="hdrStars">0</span></div>
+      <div class="bal gram">💎 <span id="hdrGram">0</span></div>
+    </div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="timer-card">
+    <div class="timer-title">🎅 До Нового года по МСК</div>
+    <div class="timer-grid">
+      <div class="timer-box"><div class="timer-num" id="tDays">0</div><div class="timer-label">Дней</div></div>
+      <div class="timer-box"><div class="timer-num" id="tHours">0</div><div class="timer-label">Часов</div></div>
+      <div class="timer-box"><div class="timer-num" id="tMins">0</div><div class="timer-label">Мин</div></div>
+      <div class="timer-box"><div class="timer-num" id="tSecs">0</div><div class="timer-label">Сек</div></div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: MENU ===== -->
+  <div id="view-menu">
+    <div class="card">
+      <div class="card-title">🎁 Бонус</div>
+      <p class="muted" style="margin-bottom:10px">Получи от 1 до 20 звёзд раз в 12 часов!</p>
+      <button class="btn gold" id="bonusBtn" onclick="claimBonus()">🎁 Получить бонус</button>
+      <div id="bonusTimer" class="muted center mt8"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎮 Игры</div>
+      <div class="grid2">
+        <div class="game-tile" onclick="openGame('mines')">
+          <div class="game-icon">💣</div>
+          <div class="game-name">Мины</div>
+          <div class="game-desc">×20 макс</div>
+        </div>
+        <div class="game-tile" onclick="openGame('dice')">
+          <div class="game-icon">🎲</div>
+          <div class="game-name">Куб</div>
+          <div class="game-desc">×20 макс</div>
+        </div>
+        <div class="game-tile" onclick="openGame('slots')">
+          <div class="game-icon">🎰</div>
+          <div class="game-name">Слоты</div>
+          <div class="game-desc">×20 макс</div>
+        </div>
+        <div class="game-tile" onclick="openGame('roulette')">
+          <div class="game-icon">🎡</div>
+          <div class="game-name">Рулетка</div>
+          <div class="game-desc">×20 макс</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔥 Промокоды</div>
+      <div class="flex">
+        <input type="text" id="promoInput" placeholder="Введите промокод" style="flex:1">
+        <button class="btn small gold" onclick="activatePromo()">Активировать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: PROFILE ===== -->
+  <div id="view-profile" class="hidden">
+    <div class="card center">
+      <div style="font-size:50px">🎅</div>
+      <div style="font-size:18px;font-weight:800;margin-top:8px" id="profName">Игрок</div>
+      <div class="muted" id="profId">ID: 000000</div>
+      <div class="flex" style="justify-content:center;margin-top:14px;gap:16px">
+        <div><div style="font-size:22px;font-weight:800;color:var(--gold)" id="profStars">0</div><div class="muted">⭐ Звёзды</div></div>
+        <div><div style="font-size:22px;font-weight:800;color:var(--blue)" id="profGram">0</div><div class="muted">💎 Gram</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💳 Пополнить</div>
+      <button class="btn blue" onclick="showDepositGram()">💎 Пополнить Gram (крипто)</button>
+      <button class="btn gold mt8" onclick="showDepositStars()">⭐ Пополнить Звёзды</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 История заявок</div>
+      <div id="myOrders"></div>
+    </div>
+
+    <div class="card" id="adminPanelBtn" style="display:none">
+      <div class="card-title">🛡️ Админ-панель <span class="admin-badge">ADMIN</span></div>
+      <button class="btn gold" onclick="switchView('admin')">Открыть админ-меню</button>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: ADMIN ===== -->
+  <div id="view-admin" class="hidden">
+    <div class="card">
+      <div class="card-title">🛡️ Админ-панель</div>
+      <div class="muted" style="margin-bottom:10px">Управление заявками, промокодами и функциями</div>
+      <div class="scroll-x">
+        <button class="btn small gold" onclick="showAdminTab('orders')">Заявки</button>
+        <button class="btn small blue" onclick="showAdminTab('promos')">Промокоды</button>
+        <button class="btn small green" onclick="showAdminTab('functions')">Функции</button>
+      </div>
+    </div>
+
+    <!-- Admin: Orders -->
+    <div id="adminTab-orders">
+      <div class="card">
+        <div class="card-title">📥 Заявки на пополнение</div>
+        <div id="adminOrders"></div>
+      </div>
+    </div>
+
+    <!-- Admin: Promos -->
+    <div id="adminTab-promos" class="hidden">
+      <div class="card">
+        <div class="card-title">🎟️ Создать промокод</div>
+        <label>Код</label>
+        <input type="text" id="newPromoCode" placeholder="НАПРИМЕР: NEWYEAR">
+        <label>Награда (звёзды)</label>
+        <input type="number" id="newPromoReward" placeholder="100" value="100">
+        <label>Лимит активаций</label>
+        <input type="number" id="newPromoLimit" placeholder="10" value="10">
+        <button class="btn green mt8" onclick="createPromo()">Создать промокод</button>
+        <div class="divider"></div>
+        <div class="card-title">📋 Существующие промокоды</div>
+        <div id="adminPromos"></div>
+      </div>
+    </div>
+
+    <!-- Admin: Functions -->
+    <div id="adminTab-functions" class="hidden">
+      <div class="card">
+        <div class="card-title">⚙️ Функции админа</div>
+        <div class="list-item">
+          <span>♾️ Бесконечные звёзды</span>
+          <button class="btn small gold" id="infStarsBtn" onclick="toggleInfStars()">ВЫКЛ</button>
+        </div>
+        <div class="list-item">
+          <span>♾️ Бесконечные Gram</span>
+          <button class="btn small gold" id="infGramBtn" onclick="toggleInfGram()">ВЫКЛ</button>
+        </div>
+        <div class="divider"></div>
+        <label>Выдать звёзды пользователю (ID)</label>
+        <div class="flex">
+          <input type="text" id="giveUserId" placeholder="000001" style="flex:1">
+          <input type="number" id="giveStarsAmt" placeholder="Звёзды" style="width:90px">
+          <button class="btn small green" onclick="adminGiveStars()">Дать</button>
+        </div>
+        <label>Выдать Gram пользователю (ID)</label>
+        <div class="flex">
+          <input type="text" id="giveGramUserId" placeholder="000001" style="flex:1">
+          <input type="number" id="giveGramAmt" placeholder="Gram" style="width:90px">
+          <button class="btn small blue" onclick="adminGiveGram()">Дать</button>
+        </div>
+        <div class="divider"></div>
+        <button class="btn red" onclick="adminResetAll()">🗑️ Сбросить всё (демо)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: GAMES ===== -->
+  <div id="view-games" class="hidden">
+    <div class="card">
+      <div class="flex-between">
+        <div class="card-title" style="margin:0" id="gameTitle">Игра</div>
+        <button class="btn small" onclick="switchView('menu')">← Назад</button>
+      </div>
+    </div>
+    <div id="gameContainer"></div>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-item active" data-view="menu" onclick="switchView('menu')"><span class="icon">🏠</span>Меню</div>
+  <div class="nav-item" data-view="games" onclick="switchView('games')"><span class="icon">🎮</span>Игры</div>
+  <div class="nav-item" data-view="profile" onclick="switchView('profile')"><span class="icon">👤</span>Профиль</div>
+  <div class="nav-item" data-view="admin" id="navAdmin" onclick="switchView('admin')" style="display:none"><span class="icon">🛡️</span>Админ</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+/* ============================================
+   TELEGRAM INIT
+============================================ */
+const tg = window.Telegram?.WebApp;
+let user = { id: '000001', name: 'Игрок', username: '' };
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.initDataUnsafe?.user) {
+    const u = tg.initDataUnsafe.user;
+    user.name = (u.first_name || 'Игрок') + (u.last_name ? ' ' + u.last_name : '');
+    user.username = u.username || '';
+    user.tgId = u.id;
+  }
+}
+
+/* ============================================
+   STATE
+============================================ */
+const ADMIN_USERNAME = 'atolq';
+const ADMIN_ID = '67pizzda';
+const CRYPTO_WALLET = 'UQDkO5kIcWlilgJeRfCx2dr0vQ01P__jg2CUXcsJZJeb7kSo';
+const GRAM_RATE = 0.1; // 0.1 gram = 2 stars
+const STARS_PER_GRAM = 2 / 0.1; // 20 stars per 1 gram
+
+const DEFAULT_STATE = {
+  players: {},       // { userId: { stars, gram, gameId, lastBonus, orders: [], activatedPromos: [] } }
+  promos: {},        // { code: { reward, limit, used, createdBy } }
+  orders: [],        // { id, userId, userName, stars, status, date }
+  settings: { infStars: false, infGram: false },
+  nextGameId: 1,
+  nextOrderId: 1
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('ny_casino_state');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function saveState() {
+  try { localStorage.setItem('ny_casino_state', JSON.stringify(state)); } catch(e) {}
+}
+
+/* ============================================
+   PLAYER HELPERS
+============================================ */
+function getPlayer() {
+  const key = user.tgId ? String(user.tgId) : (user.username || 'guest');
+  if (!state.players[key]) {
+    // assign gameId
+    let gid = state.nextGameId++;
+    if (gid > 200000) gid = 1;
+    const gidStr = String(gid).padStart(6, '0');
+    state.players[key] = {
+      stars: 0, gram: 0, gameId: gidStr,
+      lastBonus: 0, orders: [], activatedPromos: []
+    };
+    saveState();
+  }
+  return state.players[key];
+}
+function isAdmin() {
+  return user.username && user.username.toLowerCase() === ADMIN_USERNAME;
+}
+
+/* ============================================
+   UI HELPERS
+============================================ */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function openModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('show');
+}
+
+/* ============================================
+   VIEW SWITCHING
+============================================ */
+function switchView(view) {
+  ['menu','profile','admin','games'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+  });
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.view === view);
+  });
+  if (view === 'profile') renderProfile();
+  if (view === 'admin') renderAdmin();
+  if (view === 'menu') renderMenu();
+}
+function showAdminTab(tab) {
+  ['orders','promos','functions'].forEach(t => {
+    document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
+  });
+}
+
+/* ============================================
+   RENDER MENU
+============================================ */
+function renderMenu() {
+  const p = getPlayer();
+  document.getElementById('hdrStars').textContent = p.stars;
+  document.getElementById('hdrGram').textContent = p.gram;
+  updateBonusUI();
+}
+
+/* ============================================
+   BONUS
+============================================ */
+function claimBonus() {
+  const p = getPlayer();
+  const now = Date.now();
+  const cooldown = 12 * 60 * 60 * 1000;
+  if (p.lastBonus && now - p.lastBonus < cooldown) {
+    const left = cooldown - (now - p.lastBonus);
+    toast('⏳ Бонус доступен через ' + formatTime(left));
+    return;
+  }
+  const reward = Math.floor(Math.random() * 20) + 1;
+  p.stars += reward;
+  p.lastBonus = now;
+  saveState();
+  renderMenu();
+  toast('🎁 Вы получили ' + reward + ' ⭐!');
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+function updateBonusUI() {
+  const p = getPlayer();
+  const now = Date.now();
+  const cooldown = 12 * 60 * 60 * 1000;
+  const btn = document.getElementById('bonusBtn');
+  const timer = document.getElementById('bonusTimer');
+  if (p.lastBonus && now - p.lastBonus < cooldown) {
+    const left = cooldown - (now - p.lastBonus);
+    btn.disabled = true;
+    btn.textContent = '⏳ Через ' + formatTime(left);
+    timer.textContent = '';
+  } else {
+    btn.disabled = false;
+    btn.textContent = '🎁 Получить бонус';
+    timer.textContent = '';
+  }
+}
+function formatTime(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+setInterval(updateBonusUI, 1000);
+
+/* ============================================
+   TIMER TO NEW YEAR (MSK)
+============================================ */
+function updateNewYearTimer() {
+  // MSK = UTC+3
+  const now = new Date();
+  const nowUtc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const mskOffset = 3 * 3600000;
+  const mskNow = new Date(nowUtc + mskOffset);
+
+  let year = mskNow.getFullYear();
+  let newYear = new Date(year + 1, 0, 1, 0, 0, 0); // Jan 1 next year in MSK
+  // if we're already past Jan 1, use next year
+  if (mskNow >= newYear) newYear = new Date(year + 2, 0, 1, 0, 0, 0);
+
+  // newYear is in "MSK time" as if it were local — compute diff properly
+  const newYearMskUtc = newYear.getTime() - mskOffset;
+  const diff = newYearMskUtc - nowUtc;
+  if (diff <= 0) { 
+    document.getElementById('tDays').textContent = '0';
+    document.getElementById('tHours').textContent = '0';
+    document.getElementById('tMins').textContent = '0';
+    document.getElementById('tSecs').textContent = '0';
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('tDays').textContent = d;
+  document.getElementById('tHours').textContent = String(h).padStart(2,'0');
+  document.getElementById('tMins').textContent = String(m).padStart(2,'0');
+  document.getElementById('tSecs').textContent = String(s).padStart(2,'0');
+}
+setInterval(updateNewYearTimer, 1000);
+updateNewYearTimer();
+
+/* ============================================
+   PROFILE
+============================================ */
+function renderProfile() {
+  const p = getPlayer();
+  document.getElementById('profName').textContent = user.name;
+  document.getElementById('profId').textContent = 'ID: ' + p.gameId;
+  document.getElementById('profStars').textContent = p.stars;
+  document.getElementById('profGram').textContent = p.gram;
+  document.getElementById('hdrStars').textContent = p.stars;
+  document.getElementById('hdrGram').textContent = p.gram;
+
+  // admin button
+  const adminBtn = document.getElementById('adminPanelBtn');
+  adminBtn.style.display = isAdmin() ? 'block' : 'none';
+
+  // my orders
+  const container = document.getElementById('myOrders');
+  const myOrders = state.orders.filter(o => o.userId === (user.tgId ? String(user.tgId) : 'guest'));
+  if (myOrders.length === 0) {
+    container.innerHTML = '<div class="muted center">Нет заявок</div>';
+  } else {
+    container.innerHTML = myOrders.slice().reverse().map(o => `
+      <div class="list-item">
+        <div>
+          <div>⭐ ${o.stars} звёзд</div>
+          <div class="muted">${new Date(o.date).toLocaleString('ru-RU')}</div>
+        </div>
+        <span class="status ${o.status}">${statusLabel(o.status)}</span>
+      </div>
+    `).join('');
+  }
+
+  // nav admin
+  document.getElementById('navAdmin').style.display = isAdmin() ? 'block' : 'none';
+}
+function statusLabel(s) {
+  return s === 'pending' ? 'Ожидает' : s === 'approved' ? 'Одобрено' : 'Отклонено';
+}
+
+/* ============================================
+   DEPOSIT GRAM (crypto)
+============================================ */
+function showDepositGram() {
+  const p = getPlayer();
+  openModal(`
+    <div class="modal-title">💎 Пополнение Gram</div>
+    <p class="muted center" style="margin-bottom:10px">
+      Отправьте Gram на кошелёк и укажите сумму пополнения.<br>
+      Курс: 0.1 Gram = 2 ⭐ (1 Gram = 20 ⭐)
+    </p>
+    <div class="card" style="background:rgba(0,0,0,0.4);padding:10px;border-radius:10px;word-break:break-all;font-size:11px;text-align:center;margin-bottom:10px">
+      ${CRYPTO_WALLET}
+    </div>
+    <button class="btn small blue" onclick="copyWallet()">📋 Скопировать кошелёк</button>
+    <label>Сумма в Gram (мин. 0.1)</label>
+    <input type="number" id="gramAmount" placeholder="0.1" min="0.1" step="0.1" value="0.1">
+    <div class="muted mt8">Вы получите: <b id="gramPreview">2</b> ⭐</div>
+    <button class="btn green mt12" onclick="submitGramDeposit()">Отправить заявку</button>
+    <button class="btn mt8" onclick="closeModal()">Отмена</button>
+  `);
+  document.getElementById('gramAmount').addEventListener('input', function() {
+    const v = parseFloat(this.value) || 0;
+    document.getElementById('gramPreview').textContent = Math.floor(v * STARS_PER_GRAM);
+  });
+}
+function copyWallet() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(CRYPTO_WALLET).then(() => toast('📋 Кошелёк скопирован'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = CRYPTO_WALLET;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('📋 Кошелёк скопирован');
+  }
+}
+function submitGramDeposit() {
+  const amt = parseFloat(document.getElementById('gramAmount').value) || 0;
+  if (amt < 0.1) { toast('❌ Минимум 0.1 Gram'); return; }
+  const stars = Math.floor(amt * STARS_PER_GRAM);
+  if (stars <= 0) { toast('❌ Слишком маленькая сумма'); return; }
+  const order = {
+    id: state.nextOrderId++,
+    userId: user.tgId ? String(user.tgId) : 'guest',
+    userName: user.name,
+    type: 'gram',
+    gramAmount: amt,
+    stars: stars,
+    status: 'pending',
+    date: Date.now()
+  };
+  state.orders.push(order);
+  const p = getPlayer();
+  p.orders.push(order.id);
+  saveState();
+  closeModal();
+  renderProfile();
+  toast('📨 Заявка отправлена администратору');
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+/* ============================================
+   DEPOSIT STARS (slider)
+============================================ */
+function showDepositStars() {
+  openModal(`
+    <div class="modal-title">⭐ Пополнение Звёзд</div>
+    <p class="muted center" style="margin-bottom:10px">
+      Выберите сумму звёзд (до 10000). Заявка будет отправлена администратору @${ADMIN_USERNAME}
+    </p>
+    <div class="center" style="font-size:36px;font-weight:800;color:var(--gold)" id="starsPreview">100</div>
+    <input type="range" id="starsSlider" min="1" max="10000" value="100" step="1">
+    <div class="flex-between muted">
+      <span>1</span><span>10000</span>
+    </div>
+    <button class="btn green mt12" onclick="submitStarsDeposit()">Отправить заявку</button>
+    <button class="btn mt8" onclick="closeModal()">Отмена</button>
+  `);
+  document.getElementById('starsSlider').addEventListener('input', function() {
+    document.getElementById('starsPreview').textContent = this.value;
+  });
+}
+function submitStarsDeposit() {
+  const stars = parseInt(document.getElementById('starsSlider').value) || 0;
+  if (stars < 1 || stars > 10000) { toast('❌ От 1 до 10000'); return; }
+  const order = {
+    id: state.nextOrderId++,
+    userId: user.tgId ? String(user.tgId) : 'guest',
+    userName: user.name,
+    type: 'stars',
+    stars: stars,
+    status: 'pending',
+    date: Date.now()
+  };
+  state.orders.push(order);
+  const p = getPlayer();
+  p.orders.push(order.id);
+  saveState();
+  closeModal();
+  renderProfile();
+  toast('📨 Заявка на ' + stars + ' ⭐ отправлена @' + ADMIN_USERNAME);
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+/* ============================================
+   ADMIN PANEL
+============================================ */
+function renderAdmin() {
+  if (!isAdmin()) { switchView('menu'); return; }
+  renderAdminOrders();
+  renderAdminPromos();
+  document.getElementById('infStarsBtn').textContent = state.settings.infStars ? 'ВКЛ' : 'ВЫКЛ';
+  document.getElementById('infStarsBtn').classList.toggle('green', state.settings.infStars);
+  document.getElementById('infGramBtn').textContent = state.settings.infGram ? 'ВКЛ' : 'ВЫКЛ';
+  document.getElementById('infGramBtn').classList.toggle('green', state.settings.infGram);
+}
+
+function renderAdminOrders() {
+  const container = document.getElementById('adminOrders');
+  const orders = state.orders.filter(o => o.status === 'pending').reverse();
+  if (orders.length === 0) {
+    container.innerHTML = '<div class="muted center">Нет ожидающих заявок</div>';
+    return;
+  }
+  container.innerHTML = orders.map(o => `
+    <div class="list-item" style="flex-direction:column;align-items:stretch;gap:8px">
+      <div class="flex-between">
+        <div>
+          <div style="font-weight:700">${o.userName}</div>
+          <div class="muted">ID: ${getPlayerGameId(o.userId)} · ${new Date(o.date).toLocaleString('ru-RU')}</div>
+        </div>
+        <span class="status pending">Ожидает</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;color:var(--gold)">
+        ⭐ ${o.stars} звёзд ${o.type === 'gram' ? '· 💎 ' + o.gramAmount + ' Gram' : ''}
+      </div>
+      <div class="flex">
+        <button class="btn small green" style="flex:1" onclick="approveOrder(${o.id})">✅ Одобрить</button>
+        <button class="btn small red" style="flex:1" onclick="rejectOrder(${o.id})">❌ Отклонить</button>
+      </div>
+    </div>
+  `).join('');
+}
+function getPlayerGameId(userId) {
+  const pl = state.players[userId];
+  return pl ? pl.gameId : '—';
+}
+function approveOrder(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o || o.status !== 'pending') return;
+  o.status = 'approved';
+  const pl = state.players[o.userId];
+  if (pl) { pl.stars += o.stars; }
+  saveState();
+  renderAdminOrders();
+  renderAdmin();
+  toast('✅ Заявка одобрена, +' + o.stars + ' ⭐');
+}
+function rejectOrder(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o || o.status !== 'pending') return;
+  o.status = 'rejected';
+  saveState();
+  renderAdminOrders();
+  toast('❌ Заявка отклонена');
+}
+
+/* ============================================
+   PROMOS
+============================================ */
+function renderAdminPromos() {
+  const container = document.getElementById('adminPromos');
+  const entries = Object.entries(state.promos);
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="muted center">Промокодов пока нет</div>';
+    return;
+  }
+  container.innerHTML = entries.map(([code, p]) => `
+    <div class="list-item">
+      <div>
+        <div class="promo-code">${code}</div>
+        <div class="muted">⭐ ${p.reward} · Использовано: ${p.used}/${p.limit}</div>
+      </div>
+      <button class="btn small red" onclick="deletePromo('${code}')">🗑️</button>
+    </div>
+  `).join('');
+}
+function createPromo() {
+  const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
+  const reward = parseInt(document.getElementById('newPromoReward').value) || 0;
+  const limit = parseInt(document.getElementById('newPromoLimit').value) || 0;
+  if (!code) { toast('❌ Введите код'); return; }
+  if (reward < 1) { toast('❌ Награда минимум 1 ⭐'); return; }
+  if (limit < 1) { toast('❌ Лимит минимум 1'); return; }
+  if (state.promos[code]) { toast('❌ Код уже существует'); return; }
+  state.promos[code] = { reward, limit, used: 0, createdBy: user.name };
+  saveState();
+  document.getElementById('newPromoCode').value = '';
+  renderAdminPromos();
+  toast('✅ Промокод ' + code + ' создан');
+}
+function deletePromo(code) {
+  delete state.promos[code];
+  saveState();
+  renderAdminPromos();
+  toast('🗑️ Промокод удалён');
+}
+function activatePromo() {
+  const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  if (!code) { toast('❌ Введите код'); return; }
+  const promo = state.promos[code];
+  if (!promo) { toast('❌ Промокод не найден'); return; }
+  if (promo.used >= promo.limit) { toast('❌ Лимит активаций исчерпан'); return; }
+  const p = getPlayer();
+  if (p.activatedPromos.includes(code)) { toast('❌ Вы уже активировали этот промокод'); return; }
+  p.activatedPromos.push(code);
+  p.stars += promo.reward;
+  promo.used++;
+  saveState();
+  document.getElementById('promoInput').value = '';
+  renderMenu();
+  toast('🎉 Промокод активирован! +' + promo.reward + ' ⭐');
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+/* ============================================
+   ADMIN FUNCTIONS
+============================================ */
+function toggleInfStars() {
+  state.settings.infStars = !state.settings.infStars;
+  if (state.settings.infStars) {
+    const p = getPlayer();
+    p.stars = 999999;
+  }
+  saveState();
+  renderAdmin();
+  renderMenu();
+  toast(state.settings.infStars ? '♾️ Бесконечные звёзды ВКЛ' : '♾️ Бесконечные звёзды ВЫКЛ');
+}
+function toggleInfGram() {
+  state.settings.infGram = !state.settings.infGram;
+  if (state.settings.infGram) {
+    const p = getPlayer();
+    p.gram = 999999;
+  }
+  saveState();
+  renderAdmin();
+  renderMenu();
+  toast(state.settings.infGram ? '♾️ Бесконечные Gram ВКЛ' : '♾️ Бесконечные Gram ВЫКЛ');
+}
+function adminGiveStars() {
+  const gid = document.getElementById('giveUserId').value.trim();
+  const amt = parseInt(document.getElementById('giveStarsAmt').value) || 0;
+  if (!gid || amt < 1) { toast('❌ Заполните ID и сумму'); return; }
+  const entry = Object.entries(state.players).find(([k, p]) => p.gameId === gid);
+  if (!entry) { toast('❌ Игрок с ID ' + gid + ' не найден'); return; }
+  entry[1].stars += amt;
+  saveState();
+  toast('✅ Выдано ' + amt + ' ⭐ игроку ' + gid);
+  document.getElementById('giveUserId').value = '';
+  document.getElementById('giveStarsAmt').value = '';
+}
+function adminGiveGram() {
+  const gid = document.getElementById('giveGramUserId').value.trim();
+  const amt = parseFloat(document.getElementById('giveGramAmt').value) || 0;
+  if (!gid || amt <= 0) { toast('❌ Заполните ID и сумму'); return; }
+  const entry = Object.entries(state.players).find(([k, p]) => p.gameId === gid);
+  if (!entry) { toast('❌ Игрок с ID ' + gid + ' не найден'); return; }
+  entry[1].gram += amt;
+  saveState();
+  toast('✅ Выдано ' + amt + ' 💎 игроку ' + gid);
+  document.getElementById('giveGramUserId').value = '';
+  document.getElementById('giveGramAmt').value = '';
+}
+function adminResetAll() {
+  openModal(`
+    <div class="modal-title">⚠️ Сбросить всё?</div>
+    <p class="muted center">Все данные будут удалены</p>
+    <button class="btn red mt12" onclick="confirmReset()">Да, сбросить</button>
+    <button class="btn mt8" onclick="closeModal()">Отмена</button>
+  `);
+}
+function confirmReset() {
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  closeModal();
+  renderAdmin();
+  renderMenu();
+  toast('🗑️ Всё сброшено');
+}
+
+/* ============================================
+   GAMES
+============================================ */
+let currentGame = null;
+let gameState = {};
+
+function openGame(game) {
+  currentGame = game;
+  switchView('games');
+  document.getElementById('gameTitle').textContent = {
+    mines: '💣 Мины', dice: '🎲 Куб', slots: '🎰 Слоты', roulette: '🎡 Рулетка'
+  }[game];
+  renderGame();
+}
+
+function renderGame() {
+  if (currentGame === 'mines') renderMines();
+  else if (currentGame === 'dice') renderDice();
+  else if (currentGame === 'slots') renderSlots();
+  else if (currentGame === 'roulette') renderRoulette();
+}
+
+/* ---------- MINES ---------- */
+function renderMines() {
+  if (!gameState.mines) {
+    gameState.mines = {
+      active: false, bet: 10, minesCount: 3, grid: [], revealed: [],
+      multiplier: 1, alive: true
+    };
+  }
+  const gs = gameState.mines;
+  const p = getPlayer();
+
+  let html = `
+    <div class="card">
+      <div class="card-title">💣 Мины</div>
+      <p class="muted" style="margin-bottom:8px">Найдите безопасные клетки. Множитель растёт с каждым шагом (до ×20)</p>
+      <div class="flex-between">
+        <div>Баланс: <b style="color:var(--gold)">${p.stars} ⭐</b></div>
+        <div>Множитель: <b style="color:var(--green)">×${gs.multiplier.toFixed(2)}</b></div>
+      </div>
+      <label>Ставка (⭐)</label>
+      <input type="number" id="minesBet" value="${gs.bet}" min="1" max="${Math.max(1, p.stars)}" ${gs.active ? 'disabled' : ''}>
+      <label>Количество мин (1–10)</label>
+      <select id="minesCount" ${gs.active ? 'disabled' : ''}>
+        ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${n === gs.minesCount ? 'selected' : ''}>${n} мин</option>`).join('')}
+      </select>
+      <div class="mine-grid" id="mineGrid"></div>
+  `;
+  if (!gs.active) {
+    html += `<button class="btn green" onclick="startMines()">▶️ Начать игру</button>`;
+  } else {
+    html += `
+      <div class="result ${gs.alive ? 'win' : 'lose'}" id="minesResult">${gs.alive ? 'Игра идёт...' : '💥 Вы наступили на мину!'}</div>
+      <button class="btn gold" onclick="cashoutMines()" ${!gs.alive ? 'disabled' : ''}>💰 Забрать выигрыш</button>
+    `;
+  }
+  html += `</div>`;
+  document.getElementById('gameContainer').innerHTML = html;
+
+  const grid = document.getElementById('mineGrid');
+  if (grid) {
+    grid.innerHTML = '';
+    for (let i = 0; i < 25; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'mine-cell';
+      if (gs.revealed.includes(i)) {
+        if (gs.grid[i]) { cell.classList.add('bomb'); cell.textContent = '💣'; }
+        else { cell.classList.add('safe'); cell.textContent = '💎'; }
+      } else if (gs.alive && gs.active) {
+        cell.onclick = () => revealMineCell(i);
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function startMines() {
+  const p = getPlayer();
+  const gs = gameState.mines;
+  gs.bet = parseInt(document.getElementById('minesBet').value) || 0;
+  gs.minesCount = parseInt(document.getElementById('minesCount').value) || 3;
+  if (gs.bet < 1) { toast('❌ Ставка минимум 1 ⭐'); return; }
+  if (p.stars < gs.bet) { toast('❌ Недостаточно звёзд'); return; }
+  if (!state.settings.infStars) p.stars -= gs.bet;
+  gs.active = true;
+  gs.alive = true;
+  gs.revealed = [];
+  gs.multiplier = 1;
+  gs.grid = Array(25).fill(false);
+  // place mines
+  const positions = new Set();
+  while (positions.size < gs.minesCount) {
+    positions.add(Math.floor(Math.random() * 25));
+  }
+  positions.forEach(pos => gs.grid[pos] = true);
+  saveState();
+  renderMines();
+}
+
+function revealMineCell(i) {
+  const gs = gameState.mines;
+  if (!gs.active || !gs.alive || gs.revealed.includes(i)) return;
+  gs.revealed.push(i);
+  if (gs.grid[i]) {
+    gs.alive = false;
+    gs.active = false;
+    saveState();
+    renderMines();
+    toast('💥 Вы наступили на мину!');
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    return;
+  }
+  // update multiplier
+  const safeFound = gs.revealed.length;
+  gs.multiplier = Math.min(20, Math.pow(1.5, safeFound));
+  // auto-win if all safe cells revealed
+  if (safeFound === 25 - gs.minesCount) {
+    cashoutMines();
+    return;
+  }
+  saveState();
+  renderMines();
+}
+
+function cashoutMines() {
+  const gs = gameState.mines;
+  if (!gs.active || !gs.alive) return;
+  const p = getPlayer();
+  const win = Math.floor(gs.bet * gs.multiplier);
+  if (!state.settings.infStars) p.stars += win;
+  gs.active = false;
+  gs.alive = false;
+  saveState();
+  renderMines();
+  toast('💰 Выигрыш: ' + win + ' ⭐ (×' + gs.multiplier.toFixed(2) + ')');
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+/* ---------- DICE ---------- */
+function renderDice() {
+  const p = getPlayer();
+  document.getElementById('gameContainer').innerHTML = `
+    <div class="card">
+      <div class="card-title">🎲 Куб</div>
+      <p class="muted">Угадайте число от 1 до 6. Угадали — ×4, не угадали — потеря</p>
+      <div class="flex-between">
+        <div>Баланс: <b style="color:var(--gold)">${p.stars} ⭐</b></div>
+      </div>
+      <label>Ставка (⭐)</label>
+      <input type="number" id="diceBet" value="10" min="1" max="${Math.max(1, p.stars)}">
+      <label>Ваше число (1–6)</label>
+      <select id="diceGuess">
+        ${[1,2,3,4,5,6].map(n => `<option value="${n}">${n}</option>`).join('')}
+      </select>
+      <div class="dice" id="diceVisual">🎲</div>
+      <div class="result hidden" id="diceResult"></div>
+      <button class="btn green" onclick="playDice()">🎲 Бросить куб</button>
+    </div>
+  `;
+}
+function playDice() {
+  const p = getPlayer();
+  const bet = parseInt(document.getElementById('diceBet').value) || 0;
+  const guess = parseInt(document.getElementById('diceGuess').value) || 1;
+  if (bet < 1) { toast('❌ Ставка минимум 1 ⭐'); return; }
+  if (p.stars < bet) { toast('❌ Недостаточно звёзд'); return; }
+  if (!state.settings.infStars) p.stars -= bet;
+  saveState();
+
+  const diceEl = document.getElementById('diceVisual');
+  const resultEl = document.getElementById('diceResult');
+  diceEl.classList.add('rolling');
+  resultEl.classList.add('hidden');
+
+  setTimeout(() => {
+    const roll = Math.floor(Math.random() * 6) + 1;
+    const faces = ['','⚀','⚁','⚂','⚃','⚄','⚅'];
+    diceEl.textContent = faces[roll];
+    diceEl.classList.remove('rolling');
+    if (roll === guess) {
+      const win = Math.min(bet * 20, bet * 4);
+      if (!state.settings.infStars) p.stars += win;
+      resultEl.className = 'result win';
+      resultEl.textContent = '🎉 Выпало ' + roll + '! Выигрыш: +' + win + ' ⭐';
+    } else {
+      resultEl.className = 'result lose';
+      resultEl.textContent = '😢 Выпало ' + roll + '. Вы проиграли ' + bet + ' ⭐';
+    }
+    resultEl.classList.remove('hidden');
+    saveState();
+    const bal = document.querySelector('#gameContainer .flex-between b');
+    if (bal) bal.textContent = p.stars + ' ⭐';
+  }, 500);
+}
+
+/* ---------- SLOTS ---------- */
+function renderSlots() {
+  const p = getPlayer();
+  const symbols = ['🍒','🍋','⭐','💎','7️⃣','🔔'];
+  document.getElementById('gameContainer').innerHTML = `
+    <div class="card">
+      <div class="card-title">🎰 Слоты</div>
+      <p class="muted">Три одинаковых — ×10, две одинаковых — ×2, до ×20</p>
+      <div class="flex-between">
+        <div>Баланс: <b style="color:var(--gold)">${p.stars} ⭐</b></div>
+      </div>
+      <label>Ставка (⭐)</label>
+      <input type="number" id="slotBet" value="10" min="1" max="${Math.max(1, p.stars)}">
+      <div class="slot-row" id="slotRow">
+        <div class="slot-cell">🎰</div>
+        <div class="slot-cell">🎰</div>
+        <div class="slot-cell">🎰</div>
+      </div>
+      <div class="result hidden" id="slotResult"></div>
+      <button class="btn green" onclick="playSlots()">🎰 Крутить</button>
+    </div>
+  `;
+}
+function playSlots() {
+  const p = getPlayer();
+  const bet = parseInt(document.getElementById('slotBet').value) || 0;
+  if (bet < 1) { toast('❌ Ставка минимум 1 ⭐'); return; }
+  if (p.stars < bet) { toast('❌ Недостаточно звёзд'); return; }
+  if (!state.settings.infStars) p.stars -= bet;
+  saveState();
+
+  const symbols = ['🍒','🍋','⭐','💎','7️⃣','🔔'];
+  const cells = document.querySelectorAll('#slotRow .slot-cell');
+  const resultEl = document.getElementById('slotResult');
+  resultEl.classList.add('hidden');
+
+  // spin animation
+  let ticks = 0;
+  const interval = setInterval(() => {
+    cells.forEach(c => c.textContent = symbols[Math.floor(Math.random() * symbols.length)]);
+    ticks++;
+    if (ticks > 12) {
+      clearInterval(interval);
+      const final = [0,0,0].map(() => symbols[Math.floor(Math.random() * symbols.length)]);
+      cells.forEach((c, i) => c.textContent = final[i]);
+
+      let win = 0;
+      if (final[0] === final[1] && final[1] === final[2]) {
+        win = Math.min(bet * 20, bet * 10);
+        resultEl.textContent = '🎉 Джекпот! +' + win + ' ⭐';
+        resultEl.className = 'result win';
+      } else if (final[0] === final[1] || final[1] === final[2] || final[0] === final[2]) {
+        win = bet * 2;
+        resultEl.textContent = '✨ Два одинаковых! +' + win + ' ⭐';
+        resultEl.className = 'result win';
+      } else {
+        resultEl.textContent = '😢 Не повезло. -' + bet + ' ⭐';
+        resultEl.className = 'result lose';
+      }
+      if (win > 0 && !state.settings.infStars) p.stars += win;
+      resultEl.classList.remove('hidden');
+      saveState();
+      const bal = document.querySelector('#gameContainer .flex-between b');
+      if (bal) bal.textContent = p.stars + ' ⭐';
+      if (win > 0 && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    }
+  }, 80);
+}
+
+/* ---------- ROULETTE ---------- */
+function renderRoulette() {
+  const p = getPlayer();
+  document.getElementById('gameContainer').innerHTML = `
+    <div class="card">
+      <div class="card-title">🎡 Рулетка</div>
+      <p class="muted">Угадайте цвет: 🔴 красный (×2), ⚫ чёрный (×2), 🟢 зелёный (×20)</p>
+      <div class="flex-between">
+        <div>Баланс: <b style="color:var(--gold)">${p.stars} ⭐</b></div>
+      </div>
+      <label>Ставка (⭐)</label>
+      <input type="number" id="roulBet" value="10" min="1" max="${Math.max(1, p.stars)}">
+      <label>Цвет</label>
+      <select id="roulColor">
+        <option value="red">🔴 Красный (×2)</option>
+        <option value="black">⚫ Чёрный (×2)</option>
+        <option value="green">🟢 Зелёный (×20)</option>
+      </select>
+      <div class="result hidden" id="roulResult"></div>
+      <button class="btn green" onclick="playRoulette()">🎡 Крутить рулетку</button>
+    </div>
+  `;
+}
+function playRoulette() {
+  const p = getPlayer();
+  const bet = parseInt(document.getElementById('roulBet').value) || 0;
+  const color = document.getElementById('roulColor').value;
+  if (bet < 1) { toast('❌ Ставка минимум 1 ⭐'); return; }
+  if (p.stars < bet) { toast('❌ Недостаточно звёзд'); return; }
+  if (!state.settings.infStars) p.stars -= bet;
+  saveState();
+
+  const resultEl = document.getElementById('roulResult');
+  resultEl.classList.add('hidden');
+
+  const colors = ['red','black','green'];
+  // weighted: red 45%, black 45%, green 10%
+  const r = Math.random();
+  let result;
+  if (r < 0.45) result = 'red';
+  else if (r < 0.90) result = 'black';
+  else result = 'green';
+
+  const labels = { red: '🔴 Красный', black: '⚫ Чёрный', green: '🟢 Зелёный' };
+  let win = 0;
+  if (result === color) {
+    win = bet * (color === 'green' ? 20 : 2);
+    if (!state.settings.infStars) p.stars += win;
+    resultEl.textContent = '🎉 Выпало ' + labels[result] + '! +' + win + ' ⭐';
+    resultEl.className = 'result win';
+  } else {
+    resultEl.textContent = '😢 Выпало ' + labels[result] + '. -' + bet + ' ⭐';
+    resultEl.className = 'result lose';
+  }
+  resultEl.classList.remove('hidden');
+  saveState();
+  const bal = document.querySelector('#gameContainer .flex-between b');
+  if (bal) bal.textContent = p.stars + ' ⭐';
+  if (win > 0 && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+/* ============================================
+   NAV SETUP + INIT
+============================================ */
+document.querySelectorAll('.nav-item').forEach(n => {
+  n.addEventListener('click', () => switchView(n.dataset.view));
+});
+
+// If admin, show admin nav
+if (isAdmin()) {
+  document.getElementById('navAdmin').style.display = 'block';
+}
+
+renderMenu();
+// Periodically update headers
+setInterval(() => {
+  const p = getPlayer();
+  document.getElementById('hdrStars').textContent = p.stars;
+  document.getElementById('hdrGram').textContent = p.gram;
+}, 2000);
+
+// Close modal on Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
